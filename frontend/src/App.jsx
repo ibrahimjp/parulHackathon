@@ -15,23 +15,30 @@ import { ForgotPasswordPage } from "./pages/ForgotPasswordPage.jsx";
 import { DoctorLoginPage } from "./pages/DoctorLoginPage.jsx";
 import { DoctorSignupPage } from "./pages/DoctorSignupPage.jsx";
 import { DoctorChatsPage } from "./pages/DoctorChatsPage.jsx";
+import { DoctorLayout } from "./layouts/DoctorLayout.jsx";
 
 export default function App() {
   return (
     <Routes>
+      {/* Patient / Public Layout */}
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
         <Route path="/chat" element={<ChatPage />} />
-        <Route path="/doctor-chats" element={<DoctorChatsPage />} />
         <Route path="/consultations" element={<ConsultationsPage />} />
         <Route path="/consultations/:caseId" element={<ConsultationReportPage />} />
         <Route path="/book" element={<BookConsultationPage />} />
         <Route path="/profile" element={<ProfilePage />} />
-        <Route path="/doctor" element={<DoctorDashboardPage />} />
         <Route path="/case-report" element={<CaseReportPage />} />
         <Route path="/decision/:severity" element={<DecisionPage />} />
       </Route>
 
+      {/* Doctor Layout - Full Width */}
+      <Route element={<DoctorLayout />}>
+        <Route path="/doctor" element={<DoctorDashboardPage />} />
+        <Route path="/doctor-chats" element={<DoctorChatsPage />} />
+      </Route>
+
+      {/* Auth Pages */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/signup" element={<SignupPage />} />
       <Route path="/doctor-login" element={<DoctorLoginPage />} />

@@ -1,188 +1,162 @@
-import { useMemo, useState, useEffect } from "react";
+import { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import api from "../lib/api";
+import { useAuth } from "../lib/AuthContext";
 import "./DoctorDashboardPage.css";
-import { patients as patientsSeed, priorityRank } from "../data/doctorPatients.js";
-import { useDraggable } from "../lib/useDraggable.js";
-
-function initials(name) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .toUpperCase();
-}
 
 export function DoctorDashboardPage() {
-  const [appointments, setAppointments] = useState([]);
+  const { user } = useAuth();
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalPatients: 12,
+    todayAppointments: 4,
+    pendingReports: 3,
+    rating: 4.8
+  });
+
+  // Mock data for UI demo (replace with API calls later)
+  const recentPatients = [
+    { id: 1, name: "Rahul Sharma", severity: "High", condition: "Severe Migraine", time: "2m ago" },
+    { id: 2, name: "Priya Patel", severity: "Medium", condition: "Viral Fever", time: "15m ago" },
+    { id: 3, name: "Amit Kumar", severity: "Low", condition: "General Fatigue", time: "1h ago" },
+    { id: 4, name: "Sneha Reddy", severity: "Medium", condition: "Cough & Cold", time: "2h ago" },
+  ];
+
+  const appointments = [
+    { id: 1, name: "Vikram Singh", time: "10:00 AM", type: "Video Consultation" },
+    { id: 2, name: "Anjali Gupta", time: "11:30 AM", type: "Follow up" },
+    { id: 3, name: "Rohan Das", time: "02:00 PM", type: "Report Review" },
+  ];
 
   useEffect(() => {
-    const fetchAppointments = async () => {
-      try {
-        const response = await api.get("/appointments");
-        setAppointments(response.data);
-      } catch (error) {
-        console.error("Error fetching appointments:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchAppointments();
+    // Simulate API fetch
+    const timer = setTimeout(() => {
+      setLoading(false);
+    }, 800);
+    return () => clearTimeout(timer);
   }, []);
 
-  // Use mock data for UI demo, but show real appointment count
-  const sortedPatients = useMemo(() => {
-    return Object.entries(patientsSeed).sort((a, b) => priorityRank[a[1].priority] - priorityRank[b[1].priority]);
-  }, []);
-
-  const [activeId, setActiveId] = useState(sortedPatients[0]?.[0] ?? null);
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [reportVisible, setReportVisible] = useState(true);
-
-  const active = activeId ? patientsSeed[activeId] : null;
-
-  const unreadCount = useMemo(() => {
-    return Object.values(patientsSeed).reduce((acc, p) => acc + p.messages.filter((m) => m.from === "them").length, 0);
-  }, []);
-
-  const { dragRef, containerRef, style } = useDraggable({ minTop: 60 });
+  const getSeverityClass = (severity) => {
+    switch (severity.toLowerCase()) {
+      case 'high': return 'severity-high';
+      case 'medium': return 'severity-medium';
+      case 'low': return 'severity-low';
+      default: return 'severity-low';
+    }
+  };
 
   return (
-    <div className="dd-app">
-      <div className="dd-shell" ref={containerRef}>
-        {/* Sidebar */}
-        <div className="sidebar">
-          <div className="sidebar-indicator" />
+    <div className="dd-container">
+      <header className="dd-header">
+        <h1 className="dd-welcome">Welcome back, Dr. {user?.name?.split(' ')[0] || "Doctor"} 👋</h1>
+        <div className="dd-date">{new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}</div>
+      </header>
 
-          <div className="sidebar-item active" title="Chat">
-            <span aria-hidden="true">💬</span>
-            <span className="badge" style={{ display: unreadCount > 0 ? "flex" : "none" }}>
-              {unreadCount}
-            </span>
+      {/* Stats Grid */}
+      <section className="dd-stats-grid">
+        <div className="dd-stat-card">
+          <div className="dd-stat-icon-wrapper" style={{ background: '#e0f2fe', color: '#0284c7' }}>
+            👥
           </div>
-
-          <div className="sidebar-item" title="Calls (disabled)">
-            <span aria-hidden="true">📞</span>
-          </div>
-          <div className="sidebar-item" title="Status (disabled)">
-            <span aria-hidden="true">🌀</span>
-          </div>
-
-          <div className="divider" />
-
-          <div className="sidebar-item" title="Saved (disabled)">
-            <span aria-hidden="true">⭐</span>
-          </div>
-
-          <div className="divider" />
-
-          <div className="sidebar-item" title="Settings (disabled)">
-            <span aria-hidden="true">⚙️</span>
-          </div>
+          <div className="dd-stat-value">{stats.totalPatients}</div>
+          <div className="dd-stat-label">Total Patients</div>
         </div>
+        <div className="dd-stat-card">
+          <div className="dd-stat-icon-wrapper" style={{ background: '#dcfce7', color: '#16a34a' }}>
+            📅
+          </div>
+          <div className="dd-stat-value">{stats.todayAppointments}</div>
+          <div className="dd-stat-label">Appointments Today</div>
+        </div>
+        <div className="dd-stat-card">
+          <div className="dd-stat-icon-wrapper" style={{ background: '#ffedd5', color: '#ea580c' }}>
+            📝
+          </div>
+          <div className="dd-stat-value">{stats.pendingReports}</div>
+          <div className="dd-stat-label">Pending Reports</div>
+        </div>
+        <div className="dd-stat-card">
+          <div className="dd-stat-icon-wrapper" style={{ background: '#fae8ff', color: '#d946ef' }}>
+            ⭐
+          </div>
+          <div className="dd-stat-value">{stats.rating}</div>
+          <div className="dd-stat-label">Patient Rating</div>
+        </div>
+      </section>
 
-        {/* Chat list */}
-        <div className="chat-list">
-          <div className="doctor-info">
-            <div className="name">Dr. Sharma</div>
-            <div className="status">Online</div>
+      <div className="dd-content-grid">
+        {/* Recent Patients */}
+        <div className="dd-section">
+          <div className="dd-section-header">
+            <h3 className="dd-section-title">Recent Patient Inquiries</h3>
+            <Link to="/doctor-chats" className="dd-section-action">View all</Link>
           </div>
 
-          <div className="search">
-            <input placeholder="Search patient" />
-          </div>
-
-          <div className="patients">
-            {sortedPatients.map(([id, p]) => (
-              <button
-                key={id}
-                type="button"
-                className={`patient ${id === activeId ? "active" : ""}`}
-                onClick={() => setActiveId(id)}
-              >
-                <div className="patient-row">
-                  <div className="patient-avatar">{initials(p.name)}</div>
-                  <div className="patient-name">{p.name}</div>
+          <div className="dd-patient-list">
+            {recentPatients.map(patient => (
+              <div key={patient.id} className="dd-patient-card" onClick={() => navigate('/doctor-chats')}>
+                <div className="dd-patient-info">
+                  <div className="dd-patient-avatar">
+                    {patient.name.charAt(0)}
+                  </div>
+                  <div className="dd-patient-details">
+                    <h4>{patient.name}</h4>
+                    <p>{patient.condition} • {patient.time}</p>
+                  </div>
                 </div>
-              </button>
+                <div className={`dd-severity-tag ${getSeverityClass(patient.severity)}`}>
+                  {patient.severity} Priority
+                </div>
+              </div>
             ))}
           </div>
         </div>
 
-        {/* Chat area */}
-        <div className="chat-area">
-          <div className="chat-header">
-            <div className="header-left">
-              <div className="avatar">{active ? initials(active.name) : ""}</div>
-              <div className="header-meta">
-                <div className="header-name">{active?.name ?? ""}</div>
-                <div className="severity-badge">{active?.report.severity ?? ""}</div>
-              </div>
-            </div>
-
-            <div className="profile-btn" onClick={() => setMenuOpen((v) => !v)} role="button" tabIndex={0}>
-              <span aria-hidden="true">👤</span>
-              <div className="menu" style={{ display: menuOpen ? "block" : "none" }}>
-                <div onClick={() => alert("Settings (demo)")}>Settings</div>
-                <div onClick={() => alert("Logout (demo)")}>Logout</div>
-              </div>
-            </div>
+        {/* Upcoming Appointments */}
+        <div className="dd-section">
+          <div className="dd-section-header">
+            <h3 className="dd-section-title">Today's Schedule</h3>
+            <span className="dd-section-action">Calendar</span>
           </div>
 
-          <div className="messages">
-            {active?.messages.map((m, idx) => (
-              <div className={`msg ${m.from}`} key={`${idx}-${m.text}`}>
-                {m.text}
-              </div>
-            ))}
+          <div className="dd-appointments-list">
+            {appointments.length > 0 ? (
+              appointments.map(apt => (
+                <div key={apt.id} className="dd-patient-card" style={{ cursor: 'default' }}>
+                  <div className="dd-patient-info">
+                    <div className="dd-appointment-time">{apt.time}</div>
+                    <div className="dd-patient-details">
+                      <h4>{apt.name}</h4>
+                      <p>{apt.type}</p>
+                    </div>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <div className="dd-empty-state">No appointments today</div>
+            )}
           </div>
 
-          <div className="chat-input">
-            <button className="btn" type="button" title="Mic (demo)" onClick={() => alert("Mic (demo)")}>
-              🎤
-            </button>
-            <button className="btn" type="button" title="AI (demo)" onClick={() => alert("AI tools (demo)")}>
-              🤖
-            </button>
-            <input placeholder="Type a message" />
-            <button className="btn" type="button" title="Send (demo)" onClick={() => alert("Send (demo)")}>
-              ➤
+          <div style={{ marginTop: 'auto', paddingTop: '24px' }}>
+            <button
+              style={{
+                width: '100%',
+                padding: '12px',
+                background: '#2ca6a4',
+                color: 'white',
+                border: 'none',
+                borderRadius: '12px',
+                fontWeight: '700',
+                cursor: 'pointer'
+              }}
+              onClick={() => alert('Start Consultation Flow (Demo)')}
+            >
+              Start Instant Consultation
             </button>
           </div>
-
-          {!reportVisible ? (
-            <button className="report-fab" type="button" onClick={() => setReportVisible(true)} title="Restore report">
-              📄
-            </button>
-          ) : null}
-
-          {reportVisible ? (
-            <div className="case-report" ref={dragRef} style={style}>
-              <button className="min-btn" type="button" data-no-drag onClick={() => setReportVisible(false)}>
-                –
-              </button>
-              <h4>Patient Summary</h4>
-              <small>Name: {active?.name ?? ""}</small>
-              <br />
-              <small>{active?.report.meta ?? ""}</small>
-              <h4>Severity</h4>
-              <p>{active?.report.severity ?? ""}</p>
-              <h4>Symptoms</h4>
-              <p>{active?.report.symptoms ?? ""}</p>
-              <h4>AI Report</h4>
-              <p>{active?.report.ai ?? ""}</p>
-              <h4>Possible Condition</h4>
-              <p>{active?.report.condition ?? ""}</p>
-              <div className="hint" data-no-drag>
-                Drag this panel around
-              </div>
-            </div>
-          ) : null}
         </div>
       </div>
     </div>
   );
 }
-
-
